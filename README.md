@@ -38,3 +38,9 @@ If the file is missing, searches go live to moph.gov.lb instead.
 4. Click **Download PDF**. The invoice number advances automatically for the next invoice.
 
 More than 15 items spill onto a second sheet, with the total on the last one.
+
+## Language
+
+The interface is in Arabic (right-to-left) by default. The **English** button in the header switches
+language, and the choice is remembered in that browser. The receipt keeps the pad's bilingual layout in both;
+only the amount in words on the "Only / فقط" line follows the chosen language.

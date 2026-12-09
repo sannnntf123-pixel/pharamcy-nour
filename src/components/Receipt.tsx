@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Invoice, InvoiceLine } from "@/lib/types";
-import { formatDate, formatLL, lineTotal, numberToWords } from "@/lib/format";
+import { formatDate, formatLL, lineTotal, numberToArabicWords, numberToWords } from "@/lib/format";
+import type { Lang } from "@/lib/i18n";
 
 /** Rows printed on one sheet of the pad. */
 export const ROWS_PER_PAGE = 15;
@@ -9,6 +10,7 @@ export const ROWS_PER_PAGE = 15;
 const W = 560;
 const H = 794;
 
+const WORDS_LINE = 19; // px per ruled line under "Only / فقط"
 const INK = "#2b2b2b";
 const RED = "#b3263a";
 const BAND = "#c9c8b4";
@@ -20,13 +22,20 @@ type Props = {
   pageCount: number;
   grandTotal: number;
   paper: string;
+  lang: Lang;
 };
 
 const ar: CSSProperties = { fontFamily: "var(--font-arabic)", direction: "rtl" };
 const dashed = `1px dashed #8a8a7a`;
 
-export function Receipt({ invoice, lines, pageIndex, pageCount, grandTotal, paper }: Props) {
+export function Receipt({ invoice, lines, pageIndex, pageCount, grandTotal, paper, lang }: Props) {
   const isLast = pageIndex === pageCount - 1;
+  const inWords =
+    !isLast || grandTotal <= 0
+      ? ""
+      : lang === "ar"
+        ? `${numberToArabicWords(grandTotal)} ليرة لبنانية لا غير`
+        : `${numberToWords(grandTotal)} Lebanese Pounds`;
   const rows = Array.from({ length: ROWS_PER_PAGE }, (_, i) => lines[i]);
 
   return (
@@ -134,20 +143,27 @@ export function Receipt({ invoice, lines, pageIndex, pageCount, grandTotal, pape
             Total / <span style={ar}>المجموع</span>
           </span>
           <span style={{ fontSize: 13, fontWeight: 700 }}>
-            {isLast ? `${formatLL(grandTotal)} L.L.` : "carried over"}
+            {isLast ? `${formatLL(grandTotal)} L.L.` : lang === "ar" ? <span style={ar}>يتبع</span> : "carried over"}
           </span>
         </div>
       </div>
-      <div style={{ marginLeft: "auto", width: 300, marginTop: 6, fontSize: 11 }}>
-        <div style={{ display: "flex", alignItems: "flex-end", gap: 6 }}>
-          <span style={{ flex: 1, borderBottom: dashed, minHeight: 15, lineHeight: 1.25 }}>
-            {isLast && grandTotal > 0 ? `${numberToWords(grandTotal)} Lebanese Pounds` : ""}
-          </span>
-          <span style={{ fontSize: 13 }}>
-            Only / <span style={ar}>فقط</span>
-          </span>
+      {/* Two ruled lines for the amount in words; long amounts wrap onto the second line. */}
+      <div style={{ marginLeft: "auto", width: 400, marginTop: 4, display: "flex", gap: 6, fontSize: 11 }}>
+        <div
+          style={{
+            flex: 1,
+            height: 2 * WORDS_LINE,
+            lineHeight: `${WORDS_LINE}px`,
+            overflow: "hidden",
+            backgroundImage: `repeating-linear-gradient(to bottom, transparent 0 ${WORDS_LINE - 1}px, #a3a38f ${WORDS_LINE - 1}px ${WORDS_LINE}px)`,
+            ...(lang === "ar" ? { ...ar, textAlign: "right", fontSize: 11 } : { paddingLeft: 4 }),
+          }}
+        >
+          {inWords}
         </div>
-        <div style={{ borderBottom: dashed, height: 14, marginTop: 4 }} />
+        <span style={{ fontSize: 13, lineHeight: `${WORDS_LINE}px`, whiteSpace: "nowrap" }}>
+          Only / <span style={ar}>فقط</span>
+        </span>
       </div>
 
       {pageCount > 1 && (

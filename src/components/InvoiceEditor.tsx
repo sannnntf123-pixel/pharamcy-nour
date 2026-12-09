@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { Invoice, InvoiceLine, Medicine } from "@/lib/types";
 import { formatLL, lineTotal } from "@/lib/format";
+import { useLang } from "@/lib/i18n";
 import { Receipt, ROWS_PER_PAGE } from "./Receipt";
 import { MedicineSearch } from "./MedicineSearch";
 import { SyncPanel } from "./SyncPanel";
@@ -29,6 +30,7 @@ function designationFor(m: Medicine) {
 }
 
 export function InvoiceEditor() {
+  const { t, lang, toggle } = useLang();
   // Rendered client-only (see InvoiceApp), so localStorage is safe to read here.
   const [invoice, setInvoice] = useState<Invoice>(() => ({ number: pad(readNextNumber()), date: today(), dueFrom: "", lines: [] }));
   const [paper, setPaper] = useState<keyof typeof PAPERS>("yellow");
@@ -63,7 +65,7 @@ export function InvoiceEditor() {
     setInvoice((inv) => ({ ...inv, lines: [...inv.lines, { key: uid(), qty: 1, designation: "", unitPrice: 0 }] }));
 
   const newInvoice = () => {
-    if (invoice.lines.length && !confirm("Start a new invoice? The current one will be cleared.")) return;
+    if (invoice.lines.length && !confirm(t.confirmNew)) return;
     setInvoice({ number: pad(readNextNumber()), date: today(), dueFrom: "", lines: [] });
   };
 
@@ -90,7 +92,7 @@ export function InvoiceEditor() {
         } catch {}
       }
     } catch (e) {
-      alert(`Could not create the PDF: ${(e as Error).message}`);
+      alert(`${t.pdfFailed} ${(e as Error).message}`);
     } finally {
       setBusy(false);
     }
@@ -100,24 +102,31 @@ export function InvoiceEditor() {
     "w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20";
 
   return (
-    <div className="mx-auto grid max-w-[1400px] gap-6 p-4 lg:grid-cols-[minmax(0,1fr)_600px] lg:p-6">
-      {/* Left: form */}
+    <div className="mx-auto grid max-w-[1400px] gap-6 p-4 xl:grid-cols-[minmax(0,1fr)_600px] lg:p-6">
+      {/* Form */}
       <section className="space-y-5">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-stone-900">Pharmacie Al-Nour · Invoices</h1>
-            <p className="text-sm text-stone-500">Medicine names and public prices from the Lebanese Ministry of Public Health</p>
+            <h1 className="text-2xl font-bold text-stone-900">{t.appTitle}</h1>
+            <p className="text-sm text-stone-500">{t.appSubtitle}</p>
           </div>
           <div className="flex gap-2">
+            <button
+              onClick={toggle}
+              lang={lang === "ar" ? "en" : "ar"}
+              className="rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-600 hover:bg-stone-50"
+            >
+              {t.switchTo}
+            </button>
             <button onClick={newInvoice} className="rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium hover:bg-stone-50">
-              New invoice
+              {t.newInvoice}
             </button>
             <button
               onClick={downloadPdf}
               disabled={busy}
               className="rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
             >
-              {busy ? "Creating PDF…" : "Download PDF"}
+              {busy ? t.creatingPdf : t.downloadPdf}
             </button>
           </div>
         </header>
@@ -126,63 +135,88 @@ export function InvoiceEditor() {
 
         <div className="grid gap-3 rounded-xl border border-stone-200 bg-white p-4 sm:grid-cols-3">
           <label className="text-sm">
-            <span className="mb-1 block font-medium text-stone-700">Invoice no.</span>
-            <input className={input} value={invoice.number} onChange={(e) => update({ number: e.target.value.replace(/\D/g, "").slice(0, 8) })} />
+            <span className="mb-1 block font-medium text-stone-700">{t.invoiceNo}</span>
+            <input
+              dir="ltr"
+              className={`${input} text-start`}
+              value={invoice.number}
+              onChange={(e) => update({ number: e.target.value.replace(/\D/g, "").slice(0, 8) })}
+            />
           </label>
           <label className="text-sm">
-            <span className="mb-1 block font-medium text-stone-700">Date</span>
-            <input type="date" className={input} value={invoice.date} onChange={(e) => update({ date: e.target.value })} />
+            <span className="mb-1 block font-medium text-stone-700">{t.date}</span>
+            <input type="date" dir="ltr" className={input} value={invoice.date} onChange={(e) => update({ date: e.target.value })} />
           </label>
           <label className="text-sm">
-            <span className="mb-1 block font-medium text-stone-700">Due from (customer)</span>
-            <input className={input} value={invoice.dueFrom} maxLength={60} onChange={(e) => update({ dueFrom: e.target.value })} placeholder="Customer name" />
+            <span className="mb-1 block font-medium text-stone-700">{t.dueFrom}</span>
+            <input
+              dir="auto"
+              className={input}
+              value={invoice.dueFrom}
+              maxLength={60}
+              onChange={(e) => update({ dueFrom: e.target.value })}
+              placeholder={t.customerPlaceholder}
+            />
           </label>
         </div>
 
         <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-4">
-          <h2 className="font-semibold text-stone-800">Add medicines</h2>
+          <h2 className="font-semibold text-stone-800">{t.addMedicines}</h2>
           <MedicineSearch onPick={addMedicine} />
 
           {invoice.lines.length === 0 ? (
-            <p className="py-6 text-center text-sm text-stone-500">Search above and press Enter to add a medicine to the invoice.</p>
+            <p className="py-6 text-center text-sm text-stone-500">{t.emptyLines}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-stone-200 text-left text-stone-500">
-                    <th className="w-20 py-2 pr-2 font-medium">Qty</th>
-                    <th className="py-2 pr-2 font-medium">Designation</th>
-                    <th className="w-36 py-2 pr-2 font-medium">Unit price (L.L.)</th>
-                    <th className="w-32 py-2 pr-2 text-right font-medium">Total</th>
+                  <tr className="border-b border-stone-200 text-start text-stone-500">
+                    <th className="w-20 py-2 pe-2 text-start font-medium">{t.qty}</th>
+                    <th className="min-w-48 py-2 pe-2 text-start font-medium">{t.designation}</th>
+                    <th className="w-36 py-2 pe-2 text-start font-medium">{t.unitPrice}</th>
+                    <th className="w-32 py-2 pe-2 text-end font-medium">{t.lineTotal}</th>
                     <th className="w-8" />
                   </tr>
                 </thead>
                 <tbody>
                   {invoice.lines.map((l) => (
                     <tr key={l.key} className="border-b border-stone-100">
-                      <td className="py-1.5 pr-2">
+                      <td className="py-1.5 pe-2">
                         <input
                           type="number"
                           min={1}
+                          dir="ltr"
                           className={input}
                           value={l.qty}
                           onChange={(e) => updateLine(l.key, { qty: Math.max(0, Math.min(9999, Number(e.target.value) || 0)) })}
                         />
                       </td>
-                      <td className="py-1.5 pr-2">
-                        <input className={input} value={l.designation} maxLength={70} onChange={(e) => updateLine(l.key, { designation: e.target.value })} />
+                      <td className="py-1.5 pe-2">
+                        <input
+                          dir="auto"
+                          className={input}
+                          value={l.designation}
+                          maxLength={70}
+                          onChange={(e) => updateLine(l.key, { designation: e.target.value })}
+                        />
                       </td>
-                      <td className="py-1.5 pr-2">
+                      <td className="py-1.5 pe-2">
                         <input
                           inputMode="numeric"
+                          dir="ltr"
                           className={`${input} text-right tabular-nums`}
                           value={formatLL(l.unitPrice)}
                           onChange={(e) => updateLine(l.key, { unitPrice: Number(e.target.value.replace(/\D/g, "").slice(0, 12)) || 0 })}
                         />
                       </td>
-                      <td className="py-1.5 pr-2 text-right font-semibold tabular-nums">{formatLL(lineTotal(l.qty, l.unitPrice))}</td>
-                      <td className="py-1.5 text-right">
-                        <button onClick={() => removeLine(l.key)} className="rounded px-2 py-1 text-stone-400 hover:bg-red-50 hover:text-red-600" aria-label="Remove line">
+                      <td className="py-1.5 pe-2 text-end font-semibold tabular-nums">{formatLL(lineTotal(l.qty, l.unitPrice))}</td>
+                      <td className="py-1.5 text-end">
+                        <button
+                          onClick={() => removeLine(l.key)}
+                          className="rounded px-2 py-1 text-stone-400 hover:bg-red-50 hover:text-red-600"
+                          aria-label={t.removeLine}
+                          title={t.removeLine}
+                        >
                           ✕
                         </button>
                       </td>
@@ -195,35 +229,46 @@ export function InvoiceEditor() {
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <button onClick={addCustom} className="text-sm font-medium text-emerald-700 hover:underline">
-              + Add a line by hand
+              {t.addByHand}
             </button>
-            <div className="text-lg font-bold tabular-nums">Total: {formatLL(total)} L.L.</div>
+            <div className="text-lg font-bold tabular-nums">
+              {t.total}: <bdi>{formatLL(total)}</bdi> {t.ll}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Right: live receipt */}
+      {/* Live receipt */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="font-semibold text-stone-800">
-            Preview {pages.length > 1 && <span className="text-sm font-normal text-stone-500">({pages.length} pages)</span>}
+            {t.preview} {pages.length > 1 && <span className="text-sm font-normal text-stone-500">{t.pages(pages.length)}</span>}
           </h2>
           <div className="flex rounded-md border border-stone-300 bg-white p-0.5 text-sm">
             {(Object.keys(PAPERS) as (keyof typeof PAPERS)[]).map((p) => (
               <button
                 key={p}
                 onClick={() => setPaper(p)}
-                className={`rounded px-3 py-1 capitalize ${paper === p ? "bg-stone-800 text-white" : "text-stone-600"}`}
+                className={`rounded px-3 py-1 ${paper === p ? "bg-stone-800 text-white" : "text-stone-600"}`}
               >
-                {p}
+                {p === "yellow" ? t.paperYellow : t.paperWhite}
               </button>
             ))}
           </div>
         </div>
-        <div id="receipt-pages" className="space-y-4 overflow-x-auto">
+        {/* The pad is printed left-to-right with Arabic on the right; keep that layout in both languages. */}
+        <div id="receipt-pages" dir="ltr" className="space-y-4 overflow-x-auto">
           {pages.map((lines, i) => (
             <div key={i} className="w-fit shadow-lg ring-1 ring-black/5">
-              <Receipt invoice={invoice} lines={lines} pageIndex={i} pageCount={pages.length} grandTotal={total} paper={PAPERS[paper]} />
+              <Receipt
+                invoice={invoice}
+                lines={lines}
+                pageIndex={i}
+                pageCount={pages.length}
+                grandTotal={total}
+                paper={PAPERS[paper]}
+                lang={lang}
+              />
             </div>
           ))}
         </div>
