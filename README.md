@@ -7,10 +7,18 @@ Lebanese Ministry of Public Health (MOPH) drugs database, and exports it as an A
 
 ```bash
 npm install
+cp .env.example .env.local   # then put the real username and password in it
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000. The browser asks for the username and password.
+
+## Login
+
+The whole app (pages and API) is behind HTTP Basic Auth for a single account, set by
+`AUTH_USERNAME` and `AUTH_PASSWORD` in `.env.local`. That file is git-ignored, so the
+credentials never reach GitHub. If they are not set, the app refuses every request.
+Restart `npm run dev` after changing them. If you deploy it, set the same two variables on the host.
 
 ## Medicine prices (MOPH)
 
