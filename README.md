@@ -1,36 +1,32 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Pharmacie Al-Nour · Invoices
 
-## Getting Started
+Fills the pharmacy's invoice (فاتورة) with medicines and public prices from the
+Lebanese Ministry of Public Health (MOPH) drugs database, and exports it as an A5 PDF.
 
-First, run the development server:
+## Run locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Medicine prices (MOPH)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`data/medicines.json` holds a local copy of the MOPH Lebanon National Drugs Database
+(about 6,000 registered drugs, prices in L.L.). To refresh it, either:
 
-## Learn More
+- click **Update prices from MOPH** in the app (takes ~4 minutes), or
+- run `npm run sync-moph`
 
-To learn more about Next.js, take a look at the following resources:
+If the file is missing, searches go live to moph.gov.lb instead.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Using it
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Search a medicine by brand name or ingredient and press Enter (it's added with qty 1 at the MOPH price).
+2. Adjust quantity, wording or price in the lines table; add hand-written lines if needed.
+3. Fill in the customer under **Due from**.
+4. Click **Download PDF**. The invoice number advances automatically for the next invoice.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+More than 15 items spill onto a second sheet, with the total on the last one.
